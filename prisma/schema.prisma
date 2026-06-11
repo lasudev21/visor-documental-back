@@ -1,0 +1,111 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model Empresa {
+  id                   Int                     @id @default(autoincrement())
+  nombre               String                  @db.VarChar(150)
+  estado               Boolean                 @default(true)
+  createdAt            DateTime                @default(now()) @map("created_at")
+  updatedAt            DateTime                @updatedAt @map("updated_at")
+  usersEmpresas        UserEmpresa[]
+
+  @@map("empresas")
+}
+
+model Rol {
+  id            Int           @id @default(autoincrement())
+  nombre        String        @unique @db.VarChar(120)
+  rolesPermisos RolPermiso[]
+  users         User[]
+
+  @@map("roles")
+}
+
+model Permiso {
+  id             Int          @id @default(autoincrement())
+  nombre         String       @unique @db.VarChar(120)
+  ruta           String?      @db.VarChar(200)
+  icono          String?      @db.VarChar(80)
+  orden          Int?
+  permisoPadreId Int?         @map("permiso_padre_id")
+  permisoPadre   Permiso?     @relation("PermisoAPermiso", fields: [permisoPadreId], references: [id])
+  permisosHijos  Permiso[]    @relation("PermisoAPermiso")
+  rolesPermisos  RolPermiso[]
+
+  @@index([permisoPadreId])
+  @@map("permisos")
+}
+
+model RolPermiso {
+  id        Int             @id @default(autoincrement())
+  rolId     Int             @map("rol_id")
+  permisoId Int             @map("permiso_id")
+  acciones  PermisoAccion[]
+  permiso   Permiso         @relation(fields: [permisoId], references: [id])
+  rol       Rol             @relation(fields: [rolId], references: [id])
+
+  @@unique([rolId, permisoId])
+  @@index([rolId])
+  @@index([permisoId])
+  @@map("roles_permisos")
+}
+
+model PermisoAccion {
+  id           Int        @id @default(autoincrement())
+  rolPermisoId Int        @map("rol_permiso_id")
+  accion       TipoAccion
+  rolPermiso   RolPermiso @relation(fields: [rolPermisoId], references: [id])
+
+  @@unique([rolPermisoId, accion])
+  @@map("permisos_acciones")
+}
+
+model User {
+  id               Int              @id @default(autoincrement())
+  nombres          String?          @db.VarChar(150)
+  apellidos        String?          @db.VarChar(150)
+  telefono1        String?          @db.VarChar(20)
+  username         String?          @unique @db.VarChar(100)
+  password         String?          @db.VarChar(500)
+  createdAt        DateTime?        @default(now()) @map("created_at")
+  updatedAt        DateTime?        @updatedAt @map("updated_at")
+  email            String?          @db.VarChar(50)
+  tokenVersion     Int              @default(0) @map("token_version")
+  estado           Boolean          @default(true)
+  rolId            Int?             @map("rol_id")
+  rol              Rol?             @relation(fields: [rolId], references: [id])
+  usersEmpresas    UserEmpresa[]
+
+  @@index([rolId])
+  @@map("users")
+}
+
+model UserEmpresa {
+  userId    Int       @map("user_id")
+  empresaId Int       @map("empresa_id")
+  createdAt DateTime? @default(now()) @map("created_at")
+  empresa   Empresa   @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, empresaId])
+  @@index([empresaId])
+  @@map("users_empresas")
+}
+
+enum TipoAccion {
+  VER
+  CREAR
+  EDITAR
+  ELIMINAR
+  EXPORTAR
+}
