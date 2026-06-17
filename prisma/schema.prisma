@@ -18,6 +18,8 @@ model Empresa {
   createdAt            DateTime                @default(now()) @map("created_at")
   updatedAt            DateTime                @updatedAt @map("updated_at")
   usersEmpresas        UserEmpresa[]
+  archivos             Archivo[]
+  carpetas             Carpeta[]
 
   @@map("empresas")
 }
@@ -85,6 +87,7 @@ model User {
   rolId            Int?             @map("rol_id")
   rol              Rol?             @relation(fields: [rolId], references: [id])
   usersEmpresas    UserEmpresa[]
+  archivos         Archivo[]
 
   @@index([rolId])
   @@map("users")
@@ -100,6 +103,63 @@ model UserEmpresa {
   @@id([userId, empresaId])
   @@index([empresaId])
   @@map("users_empresas")
+}
+
+model Carpeta {
+  id            Int        @id @default(autoincrement())
+  empresaId     Int        @map("empresa_id")
+  nombre        String     @db.VarChar(255)
+  ruta          String
+  nivel         NivelCarpeta? 
+  padreId       Int?       @map("padre_id")
+  valorNumerico Int?       @map("valor_numerico")
+  fechaCreacion DateTime   @default(now()) @map("fecha_creacion")
+
+  empresa       Empresa    @relation(fields: [empresaId], references: [id])
+  padre         Carpeta?   @relation("JerarquiaCarpetas", fields: [padreId], references: [id])
+  subcarpetas   Carpeta[]  @relation("JerarquiaCarpetas")
+  archivos      Archivo[]
+
+  @@index([empresaId])
+  @@index([padreId])
+  @@map("carpetas")
+}
+
+model Archivo {
+  id                  Int       @id @default(autoincrement())
+  empresaId           Int       @map("empresa_id")
+  carpetaId           Int       @map("carpeta_id")
+  nombreArchivo       String    @db.VarChar(255) @map("nombre_archivo")
+  nombreOriginal      String?   @db.VarChar(255) @map("nombre_original")
+  rutaAlmacenamiento  String    @map("ruta_almacenamiento")
+  extension           String?   @db.VarChar(20)
+  tamanoBytes         BigInt    @map("tamano_bytes")
+  tipoMime            String?   @db.VarChar(100) @map("tipo_mime")
+  hashSha256          String?   @db.VarChar(64) @map("hash_sha256")
+  fechaDesde          DateTime? @map("fecha_desde")
+  fechaHasta          DateTime? @map("fecha_hasta")
+  usuarioCreacionId   Int?      @map("usuario_creacion_id")
+  fechaCreacion       DateTime  @default(now()) @map("fecha_creacion")
+  fechaActualizacion  DateTime  @updatedAt @map("fecha_actualizacion")
+  eliminado           Boolean   @default(false)
+
+  empresa             Empresa   @relation(fields: [empresaId], references: [id])
+  carpeta             Carpeta   @relation(fields: [carpetaId], references: [id])
+  usuarioCreacion     User?     @relation(fields: [usuarioCreacionId], references: [id])
+
+  @@index([empresaId])
+  @@index([carpetaId])
+  @@index([fechaDesde])
+  @@index([fechaHasta])
+  @@index([eliminado])
+  @@map("archivos")
+}
+
+enum NivelCarpeta {
+  YEAR
+  MONTH
+  DAY
+  CUSTOM
 }
 
 enum TipoAccion {

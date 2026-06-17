@@ -44,6 +44,7 @@ async function main() {
     { nombre: 'Administración', ruta: '', icono: 'cog', orden: 1, permisoPadreId: null },
     { nombre: 'Usuarios', ruta: '/dashboard/administracion/usuarios', icono: 'user', orden: 1, permisoPadreId: 1 },
     { nombre: 'Empresas', ruta: '/dashboard/administracion/empresas', icono: 'building', orden: 2, permisoPadreId: 1 },
+    { nombre: 'Gestor Documental', ruta: '/dashboard/gestor-documental', icono: 'folder', orden: 2, permisoPadreId: null },
   ];
 
   for (const permisoData of permisosData) {
@@ -66,6 +67,7 @@ async function main() {
     { rol: "Administrador", permiso: "Administración", acciones: [] },
     { rol: "Administrador", permiso: "Usuarios", acciones: ['CREAR', 'EDITAR', 'ELIMINAR', 'VER'] },
     { rol: "Administrador", permiso: "Empresas", acciones: ['CREAR', 'EDITAR', 'ELIMINAR', 'VER'] },
+    { rol: "Administrador", permiso: "Gestor Documental", acciones: ['CREAR', 'EDITAR', 'ELIMINAR', 'EXPORTAR', 'VER'] },
   ];
 
   for (const rpData of rolPermisosData) {
@@ -136,7 +138,7 @@ async function main() {
 
   // Crear usuario superadministrador
   const usuario = await prisma.user.upsert({
-    where: { username: 'superadministrador' },
+    where: { username: 'superadmin' },
     update: {},
     create: {
       username: 'superadmin',
